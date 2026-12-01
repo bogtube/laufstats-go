@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaufStats</title>
+    <link rel="icon" type="image/png" href="LaufLiebe.png">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #ffffff;
+        }
+        #map { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1; }
+        #logo {
+            position: absolute; top: 25px; left: 25px; z-index: 1000; margin: 0;
+            font-size: 34px; font-weight: 700; color: #111111; letter-spacing: -1.5px;
+            pointer-events: none;
+        }
+        .white-map-filter { filter: grayscale(100%) opacity(0.5) contrast(1.2); }
+        
+	#upload-box {
+            position: absolute; bottom: 25px; left: 25px; z-index: 1000;
+            background: rgba(255, 255, 255, 0.05); /* Fast komplett transparent */
+            backdrop-filter: blur(15px); /* Starker matter Milchglas-Effekt */
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2); /* Sehr dezenter Rand */
+            padding: 18px; border-radius: 14px; 
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            font-size: 14px; color: #111;
+        }
+        #upload-box input {
+            margin-top: 8px; font-family: inherit;
+        }
+        #upload-box button {
+            margin-top: 10px; padding: 6px 12px; border: none; border-radius: 6px;
+            background: #BA1F33; color: white; font-weight: bold; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1 id="logo">LaufStats</h1>
+    <div id="map"></div>
+
+    <div id="upload-box">
+        <strong>CSV Import</strong><br>
+	<input type="file" id="csvFile" accept=".csv, text/csv, text/plain, application/csv"><br>
+        <button onclick="uploadCSV()">Hochladen</button>
+        <div id="uploadStatus" style="margin-top: 5px; color: #BA1F33; font-weight: bold;"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map', { zoomControl: false, preferCanvas: true }).setView([52.2688, 10.5267], 13);
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap',
+            className: 'white-map-filter',
+            detectRetina: true
+        }).addTo(map);
+
+        // Daten asynchron vom Go-Backend holen
+        fetch('/api/runs')
+            .then(response => response.json())
+            .then(runs => {
+                if (!runs || runs.length === 0) return;
+                
+                const allBounds = L.latLngBounds();
+                
+                runs.forEach(run => {
+                    if (run.path && run.path.length > 1) {
+                        const polyline = L.polyline(run.path, {
+                            color: run.recent ? '#BA1F33' : '#421820',
+                            weight: run.recent ? 6 : 5,
+                            opacity: run.recent ? 0.8 : 0.4,
+                            lineCap: 'round', lineJoin: 'round', smoothFactor: 1.0
+                        }).addTo(map);
+                        allBounds.extend(polyline.getBounds());
+                    }
+                });
+
+                if (allBounds.isValid()) {
+                    map.fitBounds(allBounds, { padding: [50, 50] });
+                }
+            })
+            .catch(err => console.error("Fehler beim Laden der Routen:", err));
+
+        // CSV Upload Logik (direkt an Go)
+        function uploadCSV() {
+            const fileInput = document.getElementById('csvFile');
+            const statusDiv = document.getElementById('uploadStatus');
+            
+            if (fileInput.files.length === 0) {
+                statusDiv.innerText = "Bitte wähle eine Datei aus.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            statusDiv.innerText = "Lädt hoch...";
+
+            fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.text())
+            .then(text => {
+                statusDiv.innerText = text;
+                // Seite nach 2 Sekunden neu laden, um die neue Route anzuzeigen
+                setTimeout(() => location.reload(), 2000);
+            })
+            .catch(error => {
+                statusDiv.innerText = "Fehler beim Upload.";
+                console.error(error);
+            });
+        }
+    </script>
+</body>
+</html>

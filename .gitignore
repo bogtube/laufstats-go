@@ -1,0 +1,6 @@
+gpsDaten/
+logs/
+run/
+backend/LaufStats
+.env
+*.log
