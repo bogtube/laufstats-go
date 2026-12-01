@@ -1,0 +1,27 @@
+# Lokale Demo: MariaDB + Go-Backend (liefert auch das Frontend aus)
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: demo-root
+      MARIADB_DATABASE: laufstats
+      MARIADB_USER: laufstats
+      MARIADB_PASSWORD: laufstats
+    volumes:
+      - ./scripts/db_init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      LAUFSTATS_DSN: "laufstats:laufstats@tcp(db:3306)/laufstats?parseTime=true"
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
