@@ -2,9 +2,15 @@
 
 Selbst gehostete Web-App, die meine GPS-Laufdaten sammelt und alle Läufe auf einer Karte zeigt. Die Daten bleiben auf meinem eigenen Server statt in einer Fitness-Cloud.
 
-![Screenshot mit Beispieldaten](docs/screenshot.png)
+![LaufStats auf Breitbild-Monitor, iPad und Handy](docs/geraete.jpg)
 
-*Screenshot mit erfundenen Beispieldaten (zwei Runden um das Tempelhofer Feld), nicht mit meinen echten Läufen.*
+<details><summary>Großes Bild im Breitformat</summary>
+
+![Karte im Breitformat](docs/breitbild.jpg)
+
+</details>
+
+*Bilder mit erfundenen Beispieldaten (zwei Runden um das Tempelhofer Feld), nicht mit meinen echten Läufen.*
 
 ## Wie es funktioniert
 
